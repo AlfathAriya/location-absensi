@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Employee Dashboard</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+        integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+
+        #map {
+            height: 300px;
+            width: 100%;
+            border-radius: 0.5rem;
+            z-index: 1;
+        }
+    </style>
+</head>
+
+<body class="bg-slate-50 text-slate-800">
+
+    <!-- Header -->
+    <header class="bg-white shadow-sm sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex justify-between items-center">
+            <div class="flex items-center space-x-3">
+                <div class="bg-blue-600 p-2 rounded-lg">
+                    <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z">
+                        </path>
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                    </svg>
+                </div>
+                <h1 class="text-xl font-bold text-slate-800">Absen Gacor</h1>
+            </div>
+            <div class="flex items-center space-x-4">
+                <div class="text-right hidden sm:block">
+                    <p class="text-sm font-medium text-slate-900" id="greeting">Welcome</p>
+                    <p class="text-xs text-slate-500" id="clock">--:--</p>
+                </div>
+                <button onclick="logout()"
+                    class="p-2 text-slate-500 hover:text-red-600 hover:bg-red-50 rounded-full transition-colors"
+                    title="Logout">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1">
+                        </path>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+
+        <!-- Status & Map Grid -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+
+            <!-- Left Column: Summary & Actions -->
+            <div class="lg:col-span-1 space-y-6">
+                <!-- Summary Cards -->
+                <div class="grid grid-cols-2 gap-4">
+                    <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100">
+                        <p class="text-xs text-slate-500 uppercase tracking-wide font-medium">Status Today</p>
+                        <p class="text-lg font-bold text-slate-800 mt-1" id="todayStatus">Not Checked</p>
+                    </div>
+                    <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100">
+                        <p class="text-xs text-slate-500 uppercase tracking-wide font-medium">Radius</p>
+                        <p class="text-lg font-bold text-slate-800 mt-1" id="radiusStatus">Scanning...</p>
+                    </div>
+                </div>
+
+                <!-- Distance Card -->
+                <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100">
+                    <div class="flex justify-between items-center mb-2">
+                        <h3 class="font-semibold text-slate-800">Jarak Ke Kantor</h3>
+                        <span id="distanceBadge"
+                            class="px-2 py-1 text-xs font-medium rounded-full bg-slate-100 text-slate-600">Checking...</span>
+                    </div>
+                    <p class="text-3xl font-bold text-slate-900 tracking-tight" id="distanceVal">-- m</p>
+                    <p class="text-xs text-slate-500 mt-1">Jarak Maksimal 200 Meter</p>
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="grid grid-cols-2 gap-3">
+                    <button onclick="checkAttendance('IN')" id="btnCheckIn" disabled
+                        class="group relative w-full flex justify-center py-3 px-4 border border-transparent text-sm font-medium rounded-xl text-white bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-emerald-500 shadow-lg shadow-emerald-500/30 transition-all transform hover:scale-[1.02] disabled:opacity-50 disabled:cursor-not-allowed">
+                        Absen Masuk
+                    </button>
+                    <button onclick="checkAttendance('OUT')" id="btnCheckOut" disabled
+                        class="group relative w-full flex justify-center py-3 px-4 border border-transparent text-sm font-medium rounded-xl text-white bg-gradient-to-r from-rose-500 to-pink-600 hover:from-rose-600 hover:to-pink-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-rose-500 shadow-lg shadow-rose-500/30 transition-all transform hover:scale-[1.02] disabled:opacity-50 disabled:cursor-not-allowed">
+                        Absen Pulang
+                    </button>
+                </div>
+                <div id="statusMessage" class="hidden text-sm text-center p-2 rounded-lg"></div>
+            </div>
+
+            <!-- Right Column: Map -->
+            <div class="lg:col-span-2">
+                <div class="bg-white p-1 rounded-2xl shadow-sm border border-slate-100 h-full">
+                    <div class="relative h-full min-h-[300px] rounded-xl overflow-hidden">
+                        <div id="map" class="h-full w-full absolute inset-0"></div>
+                        <!-- Legend Overlay -->
+                        <div
+                            class="absolute bottom-4 right-4 bg-white/90 backdrop-blur px-3 py-2 rounded-lg shadow-md text-xs z-[1000] space-y-1">
+                            <div class="flex items-center"><span class="w-3 h-3 rounded-full bg-blue-500 mr-2"></span>
+                                You</div>
+                            <div class="flex items-center"><span class="w-3 h-3 rounded-full bg-red-500 mr-2"></span>
+                                Office</div>
+                            <div class="flex items-center"><span
+                                    class="w-3 h-3 rounded-full bg-blue-500/20 border border-blue-500 mr-2"></span>
+                                Allowed Area</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- History Section -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
+            <div class="px-6 py-4 border-b border-slate-100 flex justify-between items-center">
+                <h3 class="font-bold text-slate-800">Attendance History</h3>
+                <button onclick="loadHistory()"
+                    class="text-sm text-blue-600 hover:text-blue-700 font-medium">Refresh</button>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="min-w-full divide-y divide-slate-100">
+                    <thead class="bg-slate-50">
+                        <tr>
+                            <th scope="col"
+                                class="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">
+                                Date & Time</th>
+                            <th scope="col"
+                                class="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">
+                                Type</th>
+                            <th scope="col"
+                                class="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">
+                                Location</th>
+                        </tr>
+                    </thead>
+                    <tbody class="bg-white divide-y divide-slate-100" id="historyTable">
+                        <tr>
+                            <td colspan="3" class="px-6 py-8 text-center text-slate-500 text-sm">Loading history...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+        integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+
+    <script>
+        // CONFIG
+        const OFFICE_COORDS = [-5.2385512, 105.1680489]; // Updated Office Location
+        const ALLOWED_RADIUS = 200; // meters
+
+        // STATE
+        let map, userMarker, officeMarker, radiusCircle, userCoords;
+        const socket = null;
+
+        // AUTH CHECK
+        const token = localStorage.getItem('token');
+        if (!token) window.location.href = '/';
+
+        // INIT
+        document.addEventListener('DOMContentLoaded', () => {
+            initMap();
+            startClock();
+            getUserLocation();
+            loadHistory();
+
+            // Set Greeting
+            // In a real app we'd decode JWT for name or fetch profile.
+            // For now generic welcome.
+        });
+
+        function startClock() {
+            setInterval(() => {
+                const now = new Date();
+                document.getElementById('clock').innerText = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            }, 1000);
+        }
+
+        // MAP LOGIC
+        function initMap() {
+            map = L.map('map').setView(OFFICE_COORDS, 16);
+
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '&copy; OpenStreetMap contributors'
+            }).addTo(map);
+
+            // Office Marker
+            const officeIcon = L.divIcon({
+                className: 'custom-div-icon',
+                html: "<div style='background-color:#ef4444; width: 12px; height: 12px; border-radius: 50%; border: 2px solid white; box-shadow: 0 0 4px rgba(0,0,0,0.3);'></div>",
+                iconSize: [20, 20],
+                iconAnchor: [10, 10]
+            });
+
+            officeMarker = L.marker(OFFICE_COORDS, { icon: officeIcon }).addTo(map)
+                .bindPopup("<b>Office Location</b><br>Radius: " + ALLOWED_RADIUS + "m");
+
+            // Radius Circle
+            radiusCircle = L.circle(OFFICE_COORDS, {
+                color: '#3b82f6',
+                fillColor: '#3b82f6',
+                fillOpacity: 0.1,
+                radius: ALLOWED_RADIUS
+            }).addTo(map);
+        }
+
+        function getUserLocation() {
+            if (!navigator.geolocation) {
+                alert("Geolocation is not supported by your browser");
+                return;
+            }
+
+            navigator.geolocation.watchPosition(
+                (position) => {
+                    const { latitude, longitude } = position.coords;
+                    userCoords = [latitude, longitude];
+                    updateUserOnMap(latitude, longitude);
+                    calculateDistance(latitude, longitude);
+                },
+                (error) => {
+                    console.error("Error getting location", error);
+                    document.getElementById('radiusStatus').innerText = "Loc Error";
+                    document.getElementById('radiusStatus').className = "text-lg font-bold text-red-600 mt-1";
+                },
+                { enableHighAccuracy: true, maximumAge: 10000, timeout: 5000 }
+            );
+        }
+
+        function updateUserOnMap(lat, lng) {
+            if (userMarker) {
+                userMarker.setLatLng([lat, lng]);
+            } else {
+                const userIcon = L.divIcon({
+                    className: 'custom-div-icon',
+                    html: "<div style='background-color:#3b82f6; width: 12px; height: 12px; border-radius: 50%; border: 2px solid white; box-shadow: 0 0 8px rgba(59, 130, 246, 0.5);'></div>",
+                    iconSize: [20, 20],
+                    iconAnchor: [10, 10]
+                });
+                userMarker = L.marker([lat, lng], { icon: userIcon }).addTo(map).bindPopup("You are here");
+
+                // Fit bounds to show both
+                const group = new L.featureGroup([userMarker, officeMarker]);
+                map.fitBounds(group.getBounds().pad(0.2));
+            }
+        }
+
+        function calculateDistance(lat, lng) {
+            const R = 6371e3; // Earth radius in meters
+            const φ1 = lat * Math.PI / 180;
+            const φ2 = OFFICE_COORDS[0] * Math.PI / 180;
+            const Δφ = (OFFICE_COORDS[0] - lat) * Math.PI / 180;
+            const Δλ = (OFFICE_COORDS[1] - lng) * Math.PI / 180;
+
+            const a = Math.sin(Δφ / 2) * Math.sin(Δφ / 2) +
+                Math.cos(φ1) * Math.cos(φ2) *
+                Math.sin(Δλ / 2) * Math.sin(Δλ / 2);
+            const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+            const d = Math.round(R * c);
+
+            // Update UI
+            document.getElementById('distanceVal').innerText = d + " m";
+
+            const badge = document.getElementById('distanceBadge');
+            const radiusStatus = document.getElementById('radiusStatus');
+            const btnIn = document.getElementById('btnCheckIn');
+            const btnOut = document.getElementById('btnCheckOut');
+
+            if (d <= ALLOWED_RADIUS) {
+                badge.innerText = "Within Allowed Area";
+                badge.className = "px-2 py-1 text-xs font-medium rounded-full bg-emerald-100 text-emerald-700";
+
+                radiusStatus.innerText = "Di Dalam Area";
+                radiusStatus.className = "text-lg font-bold text-emerald-600 mt-1";
+
+                btnIn.disabled = false;
+                btnOut.disabled = false;
+            } else {
+                badge.innerText = "Outside Allowed Area";
+                badge.className = "px-2 py-1 text-xs font-medium rounded-full bg-red-100 text-red-700";
+
+                radiusStatus.innerText = "Outside Area";
+                radiusStatus.className = "text-lg font-bold text-red-600 mt-1";
+
+                btnIn.disabled = true;
+                btnOut.disabled = true;
+            }
+        }
+
+        // API CALLS
+        async function checkAttendance(type) {
+            if (!userCoords) return;
+
+            const msgDiv = document.getElementById('statusMessage');
+            msgDiv.className = "text-sm text-center p-2 rounded-lg bg-slate-100 text-slate-600 block";
+            msgDiv.innerText = "Processing...";
+
+            try {
+                const response = await fetch('/api/checkin', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': 'Bearer ' + token
+                    },
+                    body: JSON.stringify({
+                        latitude: userCoords[0],
+                        longitude: userCoords[1],
+                        check_type: type
+                    })
+                });
+
+                const data = await response.json();
+                if (response.ok) {
+                    msgDiv.className = "text-sm text-center p-2 rounded-lg bg-emerald-100 text-emerald-700 block mt-2";
+                    msgDiv.innerText = "Success: " + data.message;
+                    loadHistory();
+
+                    // Update Today Status
+                    document.getElementById('todayStatus').innerText = type === "IN" ? "Checked In" : "Checked Out";
+                    document.getElementById('todayStatus').className = "text-lg font-bold text-emerald-600 mt-1";
+
+                    setTimeout(() => msgDiv.classList.add('hidden'), 3000);
+                } else {
+                    msgDiv.className = "text-sm text-center p-2 rounded-lg bg-red-100 text-red-700 block mt-2";
+                    msgDiv.innerText = data.error;
+                }
+            } catch (e) {
+                msgDiv.innerText = "Network Error";
+            }
+        }
+
+        async function loadHistory() {
+            try {
+                const response = await fetch('/api/history', {
+                    headers: { 'Authorization': 'Bearer ' + token }
+                });
+
+                if (response.ok) {
+                    const data = await response.json();
+                    const tbody = document.getElementById('historyTable');
+                    tbody.innerHTML = '';
+
+                    if (!data || data.length === 0) {
+                        tbody.innerHTML = '<tr><td colspan="3" class="px-6 py-8 text-center text-slate-400 text-sm">No attendance history found</td></tr>';
+                        updateDailyStatus(null);
+                        return;
+                    }
+
+                    // Sort: Newest first
+                    data.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+
+                    // Filter for Today's latest status
+                    const today = new Date().toDateString();
+                    const todaysRecords = data.filter(item => new Date(item.timestamp).toDateString() === today);
+                    const latestRecord = todaysRecords.length > 0 ? todaysRecords[0] : null;
+
+                    updateDailyStatus(latestRecord);
+
+                    data.forEach(item => {
+                        const date = new Date(item.timestamp);
+                        const typeClass = item.check_type === 'IN'
+                            ? 'bg-emerald-100 text-emerald-700'
+                            : 'bg-rose-100 text-rose-700';
+
+                        const tr = document.createElement('tr');
+                        tr.className = "hover:bg-slate-50 transition-colors";
+                        tr.innerHTML = `
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-700">
+                                <div class="font-medium">${date.toLocaleDateString()}</div>
+                                <div class="text-xs text-slate-500">${date.toLocaleTimeString()}</div>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${typeClass}">
+                                    ${item.check_type}
+                                </span>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-blue-600 hover:underline">
+                                <a href="https://www.google.com/maps?q=${item.latitude},${item.longitude}" target="_blank">View Map</a>
+                            </td>
+                        `;
+                        tbody.appendChild(tr);
+                    });
+                } else if (response.status === 401) {
+                    logout();
+                }
+            } catch (e) {
+                console.error(e);
+            }
+        }
+
+        function updateDailyStatus(latestRecord) {
+            const statusEl = document.getElementById('todayStatus');
+            const btnIn = document.getElementById('btnCheckIn');
+            const btnOut = document.getElementById('btnCheckOut');
+
+            if (!latestRecord) {
+                statusEl.innerText = "Belum Absen";
+                statusEl.className = "text-lg font-bold text-slate-800 mt-1";
+                // Don't modify buttons here, let calculateDistance handle it based on location
+                return;
+            }
+
+            if (latestRecord.check_type === 'IN') {
+                statusEl.innerText = "Sudah Absen Masuk";
+                statusEl.className = "text-lg font-bold text-emerald-600 mt-1";
+
+                // Disable In, Enable Out (if location permits)
+                btnCheckIn.disabled = true;
+                btnCheckIn.classList.add('opacity-50', 'cursor-not-allowed');
+
+                // We don't forcibly enable Out here because location check might disable it.
+                // But we should ensure it's not disabled by *status* logic if we want to allow it.
+                // However, calculateDistance runs continuously.
+                // Let's add a global flag or check status in calculateDistance.
+                window.todayStatusRaw = 'IN';
+            } else if (latestRecord.check_type === 'OUT') {
+                statusEl.innerText = "Sudah Absen Pulang";
+                statusEl.className = "text-lg font-bold text-rose-600 mt-1";
+
+                // Disable Both
+                btnCheckIn.disabled = true;
+                btnCheckIn.classList.add('opacity-50', 'cursor-not-allowed');
+                btnCheckOut.disabled = true;
+                btnCheckOut.classList.add('opacity-50', 'cursor-not-allowed');
+                window.todayStatusRaw = 'OUT';
+            } else {
+                window.todayStatusRaw = null;
+            }
+        }
+
+        function logout() {
+            localStorage.removeItem('token');
+            localStorage.removeItem('role');
+            window.location.href = '/';
+        }
+    </script>
+</body>
+
+</html>
